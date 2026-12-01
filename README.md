@@ -2,6 +2,8 @@
 
 **RoamRadar** is an advanced AI-powered coastal suitability radar and travel intelligence application designed for exploring India's 7,500+ km coastline. It synthesizes real-time ocean safety telemetry, live crowd density predictions, weather forecasts, water quality, budget estimates, and carbon footprint metrics into a unified 0–100 suitability index across 35+ coastal destinations and 191 coastal temples.
 
+**URL** : https://roamradar-rho.vercel.app
+
 ---
 
 ## 🧭 User Flowchart
@@ -160,6 +162,3 @@ The application is built with a clean service-oriented architecture (`src/servic
 
 ---
 
-## 📄 License & Academic Note
-
-Developed as a B.Tech CSE-AIML academic prototype demonstrating multi-criteria coastal decision modeling and interactive spatial visualization.
