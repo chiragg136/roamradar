@@ -1,6 +1,65 @@
 # 🌊 RoamRadar — India's Coastal Intelligence Platform
 
-**RoamRadar** is an advanced AI-powered coastal suitability radar and travel intelligence application designed for exploring India's 7,500+ km coastline. It synthesizes real-time ocean safety telemetry, live crowd density predictions, weather forecasts, water quality, budget estimates, and carbon footprint metrics into a unified 0–100 suitability index across 35+ coastal destinations.
+**RoamRadar** is an advanced AI-powered coastal suitability radar and travel intelligence application designed for exploring India's 7,500+ km coastline. It synthesizes real-time ocean safety telemetry, live crowd density predictions, weather forecasts, water quality, budget estimates, and carbon footprint metrics into a unified 0–100 suitability index across 35+ coastal destinations and 191 coastal temples.
+
+---
+
+## 🧭 User Flowchart
+
+```mermaid
+flowchart TD
+    Start(["Open RoamRadar (/)"]) --> Entry{"Choose Discovery Path"}
+
+    Entry -->|"Search / Explore"| Explore["Interactive Map & Explorer (/explore, /map)"]
+    Entry -->|"Sacred Coastlines"| Temples["Temple Radar - 191 Shrines (/temples)"]
+    Entry -->|"Hidden Coves"| Gems["Discover & Hidden Gems (/discover, /hidden-gems)"]
+    Entry -->|"Custom Weights"| WhatIf["What-If Scenario Simulator (/whatif)"]
+    Entry -->|"Live Advisories"| Safety["Ocean Safety Radar (/safety)"]
+    Entry -->|"Quick Q&A"| RoamAI["Floating RoamAI Assistant / Global Search"]
+
+    Explore --> Detail["Destination Telemetry & 7-Dim Score (/destinations/$id)"]
+    Temples --> TempleDetail["Temple Details & Spiritual Match (/temples/$templeId)"]
+    Gems --> Detail
+    WhatIf --> Detail
+    RoamAI --> Detail
+
+    Safety -->|"Urgent Hazard"| SOS["SOS Emergency Mode 1554 / 112 / 1363 / 108 (/emergency)"]
+    Safety -->|"Safe Coast Selected"| Detail
+
+    Detail --> Planner["AI Trip & Circuit Planner (/planner)"]
+    TempleDetail --> Planner
+
+    Planner -->|"4-Mode AI Optimizer"| Optimize{"Optimize Itinerary"}
+    Optimize -->|"Budget / Transit"| Multimodal["Multimodal Cost Optimizer (/multimodal)"]
+    Optimize -->|"Low Footprint"| Eco["EcoRoute & Carbon Tracker (/eco)"]
+    Optimize -->|"Curated Packages"| Packages["Tour Packages & Booking (/packages, /booking/$packageId)"]
+
+    Multimodal --> SaveTrip["Save to My Itineraries & Saved Places (/trips, /saved)"]
+    Eco --> SaveTrip
+    Packages --> SaveTrip
+    Planner --> SaveTrip
+
+    SaveTrip --> Passport["Coastal Passport, Quests & Rewards (/passport, /quests, /rewards)"]
+```
+
+---
+
+## 📸 Screenshots
+
+### Home Dashboard (`/`)
+![RoamRadar Home Dashboard](docs/screenshots/home.png)
+
+### Interactive Geospatial Map (`/explore`)
+![RoamRadar Interactive Coastal Map](docs/screenshots/explore.png)
+
+### AI Coastal & Temple Trip Planner (`/planner`)
+![RoamRadar AI Trip Planner](docs/screenshots/planner.png)
+
+### Ocean Safety Radar (`/safety`)
+![RoamRadar Ocean Safety Radar](docs/screenshots/safety.png)
+
+### Temple Radar (`/temples`)
+![RoamRadar Temple Radar](docs/screenshots/temples.png)
 
 ---
 
