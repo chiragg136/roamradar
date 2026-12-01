@@ -1,0 +1,1151 @@
+import type {
+  DirectCabBaseline,
+  MultimodalCorridorPreset,
+  MultimodalJourney,
+  MultimodalLeg,
+  SmartWalkingRecommendation,
+  TransitHub,
+  TransportMode,
+} from "@/types/multimodal";
+import { distanceKm } from "./mapsService";
+
+export const COASTAL_TRANSIT_HUBS: TransitHub[] = [
+  // West Coast / Maharashtra / Konkan
+  { id: "hub-mum-cst", name: "Chhatrapati Shivaji Maharaj Terminus", cityOrArea: "Mumbai", state: "Maharashtra", type: "rail_station", coords: [18.9401, 72.8354] },
+  { id: "hub-mum-gateway", name: "Gateway of India Jetty Terminal", cityOrArea: "Mumbai", state: "Maharashtra", type: "ferry_jetty", coords: [18.9220, 72.8347] },
+  { id: "hub-mandwa", name: "Mandwa Ferry Terminal & Ro-Pax Pier", cityOrArea: "Mandwa / Alibaug", state: "Maharashtra", type: "ferry_jetty", coords: [18.7985, 72.8712] },
+  { id: "hub-alibaug", name: "Alibaug Central Bus Stand", cityOrArea: "Alibaug", state: "Maharashtra", type: "bus_terminus", coords: [18.6414, 72.8722] },
+  { id: "hub-kudal", name: "Kudal Railway Station (Konkan Rail)", cityOrArea: "Kudal", state: "Maharashtra", type: "rail_station", coords: [16.0089, 73.6841] },
+  { id: "hub-malvan-dandi", name: "Malvan Dandi Ferry Jetty", cityOrArea: "Malvan", state: "Maharashtra", type: "ferry_jetty", coords: [16.0583, 73.4619] },
+
+  // Goa
+  { id: "hub-goa-airport", name: "Goa Dabolim International Airport", cityOrArea: "Vasco da Gama", state: "Goa", type: "airport", coords: [15.3808, 73.8314] },
+  { id: "hub-goa-mopa", name: "Manohar International Airport (Mopa)", cityOrArea: "Pernem", state: "Goa", type: "airport", coords: [15.7381, 73.8647] },
+  { id: "hub-panaji-bus", name: "Kadamba Central Bus Terminus", cityOrArea: "Panaji", state: "Goa", type: "bus_terminus", coords: [15.4989, 73.8278] },
+  { id: "hub-betim-ferry", name: "Betim - Panaji River Passenger Jetty", cityOrArea: "Panaji / Betim", state: "Goa", type: "ferry_jetty", coords: [15.5034, 73.8276] },
+  { id: "hub-madgaon-rail", name: "Madgaon Junction Railway Station", cityOrArea: "Margao", state: "Goa", type: "rail_station", coords: [15.2736, 73.9781] },
+
+  // Kerala & Backwaters
+  { id: "hub-cok-airport", name: "Cochin International Airport (COK)", cityOrArea: "Nedumbassery", state: "Kerala", type: "airport", coords: [10.1556, 76.3917] },
+  { id: "hub-aluva-metro", name: "Aluva Metro & Transit Hub", cityOrArea: "Aluva", state: "Kerala", type: "rail_station", coords: [10.1082, 76.3533] },
+  { id: "hub-highcourt-water", name: "High Court Water Metro Terminal", cityOrArea: "Ernakulam", state: "Kerala", type: "ferry_jetty", coords: [9.9839, 76.2744] },
+  { id: "hub-fort-kochi-water", name: "Fort Kochi Water Metro Terminal", cityOrArea: "Fort Kochi", state: "Kerala", type: "ferry_jetty", coords: [9.9678, 76.2428] },
+  { id: "hub-alappuzha-boat", name: "Alappuzha SWTD Public Boat Jetty", cityOrArea: "Alappuzha", state: "Kerala", type: "ferry_jetty", coords: [9.4981, 76.3388] },
+
+  // Karnataka Kanara
+  { id: "hub-udupi-rail", name: "Udupi Railway Station", cityOrArea: "Udupi", state: "Karnataka", type: "rail_station", coords: [13.3442, 74.7937] },
+  { id: "hub-gokarna-road", name: "Gokarna Road Railway Station", cityOrArea: "Gokarna", state: "Karnataka", type: "rail_station", coords: [14.5422, 74.3888] },
+  { id: "hub-murudeshwar-stn", name: "Murudeshwar Railway Station", cityOrArea: "Murudeshwar", state: "Karnataka", type: "rail_station", coords: [14.1033, 74.4985] },
+
+  // Tamil Nadu
+  { id: "hub-chennai-cst", name: "Chennai Central Railway Station", cityOrArea: "Chennai", state: "Tamil Nadu", type: "rail_station", coords: [13.0827, 80.2707] },
+  { id: "hub-thiruvanmiyur", name: "Thiruvanmiyur ECR Coastal Bus Hub", cityOrArea: "Chennai", state: "Tamil Nadu", type: "bus_terminus", coords: [12.9866, 80.2589] },
+  { id: "hub-rameswaram-stn", name: "Rameswaram Island Railway Station", cityOrArea: "Rameswaram", state: "Tamil Nadu", type: "rail_station", coords: [9.2882, 79.3129] },
+
+  // Odisha East Coast
+  { id: "hub-bbs-airport", name: "Biju Patnaik International Airport", cityOrArea: "Bhubaneswar", state: "Odisha", type: "airport", coords: [20.2526, 85.8178] },
+  { id: "hub-puri-station", name: "Puri Railway Station", cityOrArea: "Puri", state: "Odisha", type: "rail_station", coords: [19.8142, 85.8362] },
+
+  // Gujarat
+  { id: "hub-veraval-stn", name: "Veraval Junction Railway Station", cityOrArea: "Veraval", state: "Gujarat", type: "rail_station", coords: [20.9067, 70.3686] },
+  { id: "hub-dwarka-stn", name: "Dwarka Railway Station", cityOrArea: "Dwarka", state: "Gujarat", type: "rail_station", coords: [22.2476, 68.9752] },
+  { id: "hub-okha-jetty", name: "Okha Port Ferry Jetty (Beyt Dwarka Boats)", cityOrArea: "Okha", state: "Gujarat", type: "ferry_jetty", coords: [22.4667, 69.0714] },
+];
+
+export const MULTIMODAL_PRESETS: MultimodalCorridorPreset[] = [
+  // 1. Mumbai to Mandwa / Alibaug Beach Corridor
+  {
+    id: "preset-mumbai-alibaug",
+    title: "Gateway of India to Mandwa & Alibaug",
+    state: "Maharashtra",
+    tagline: "Cut 110 km winding highway crawl down to an exhilarating 45-min catamaran ferry ride.",
+    origin: "Gateway of India, Colaba, Mumbai",
+    destination: "Alibaug & Kihim Beach",
+    originCoords: [18.922, 72.8347],
+    destCoords: [18.6414, 72.8722],
+    directCabBaseline: {
+      mode: "cab",
+      provider: "Direct Private Cab / Uber via Khopoli & Pen",
+      fareInr: 2650,
+      durationMinutes: 195,
+      distanceKm: 108,
+      carbonKg: 21.6,
+      surgeActive: false,
+    },
+    routes: [
+      {
+        id: "mumbai-alibaug-lowest",
+        category: "lowest-cost",
+        categoryLabel: "Lowest Cost Route",
+        badgeText: "Save ₹2,535 (96%)",
+        badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        summary: "Walk 400m → Passenger Catamaran to Mandwa → MSRTC Connecting Bus to Alibaug → Walk 200m",
+        totalFareInr: 115,
+        totalDurationMinutes: 80,
+        totalDistanceKm: 24,
+        walkingDistanceKm: 0.6,
+        transfersCount: 1,
+        carbonKg: 2.1,
+        convenienceScore: 92,
+        savingsVsDirectCab: {
+          savedInr: 2535,
+          percentageSaved: 96,
+          timeDiffMinutes: -115, // 115 minutes faster than cab crawl!
+        },
+        smartWalkingRecommendation: {
+          description: "Walk 400m from Colaba Causeway to Gateway Jetty Pier 1: eliminates Mumbai South bottleneck and saves ₹2,535 over road taxi.",
+          savingsInr: 2535,
+          walkDistanceMeters: 400,
+          walkMinutes: 5,
+        },
+        tags: ["Fastest & Cheapest", "Iconic Arabian Sea Crossing", "96% Fare Cut", "Scenic Waterway"],
+        legs: [
+          {
+            id: "leg-1",
+            mode: "walk",
+            modeTitle: "Walk from Colaba to Gateway of India Pier 1",
+            fromName: "Colaba Market Point",
+            toName: "Gateway of India Passenger Jetty",
+            fromCoords: [18.9245, 72.8315],
+            toCoords: [18.922, 72.8347],
+            distanceKm: 0.4,
+            durationMinutes: 5,
+            fareInr: 0,
+            carbonKg: 0,
+            instructions: "Take pedestrian seafront promenade past Taj Mahal Palace Hotel to Jetty Counter.",
+            status: "on-time",
+          },
+          {
+            id: "leg-2",
+            mode: "ferry",
+            modeTitle: "Speed Catamaran Ferry to Mandwa",
+            carrierOrProvider: "PNP / Maldar Maritime Catamarans",
+            fromName: "Gateway of India Jetty",
+            toName: "Mandwa Passenger Port",
+            fromCoords: [18.922, 72.8347],
+            toCoords: [18.7985, 72.8712],
+            distanceKm: 14.5,
+            durationMinutes: 45,
+            fareInr: 90,
+            carbonKg: 1.5,
+            frequencyOrSchedule: "Departs every 45 mins (06:15 - 19:30)",
+            instructions: "Board direct air-conditioned passenger catamaran. Ticket includes connecting bus at Mandwa pier.",
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-3",
+            mode: "bus",
+            modeTitle: "Mandwa to Alibaug Connecting Shuttle",
+            carrierOrProvider: "MSRTC Integrated Ferry Shuttle",
+            fromName: "Mandwa Port Stand",
+            toName: "Alibaug Central Stand",
+            fromCoords: [18.7985, 72.8712],
+            toCoords: [18.6414, 72.8722],
+            distanceKm: 18.5,
+            durationMinutes: 28,
+            fareInr: 25,
+            carbonKg: 0.6,
+            frequencyOrSchedule: "Synchronized with every boat arrival",
+            instructions: "Present ferry boarding pass at dockside transfer bus bay directly outside jetty.",
+            status: "on-time",
+          },
+          {
+            id: "leg-4",
+            mode: "walk",
+            modeTitle: "Short stroll to Alibaug Beach shore",
+            fromName: "Alibaug Central Stand",
+            toName: "Alibaug Sea Beach",
+            fromCoords: [18.6414, 72.8722],
+            toCoords: [18.643, 72.868],
+            distanceKm: 0.2,
+            durationMinutes: 2,
+            fareInr: 0,
+            carbonKg: 0,
+            instructions: "Straight walk west along coconut-lined temple lane onto sandy shore.",
+            status: "on-time",
+          },
+        ],
+      },
+      {
+        id: "mumbai-alibaug-balanced",
+        category: "balanced",
+        categoryLabel: "Balanced Route (Recommended)",
+        badgeText: "High Comfort & Speed",
+        badgeColor: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
+        summary: "Walk 200m → M2M Ro-Pax Luxury Sea Lounge → Local AC Shared Auto to Kihim Beach",
+        totalFareInr: 290,
+        totalDurationMinutes: 65,
+        totalDistanceKm: 24,
+        walkingDistanceKm: 0.3,
+        transfersCount: 1,
+        carbonKg: 2.8,
+        convenienceScore: 96,
+        savingsVsDirectCab: {
+          savedInr: 2360,
+          percentageSaved: 89,
+          timeDiffMinutes: -130,
+        },
+        tags: ["Ro-Pax Ocean Cruise", "Air-Conditioned Lounge", "Save ₹2,360", "Scenic Harbor"],
+        legs: [
+          {
+            id: "leg-b1",
+            mode: "ferry",
+            modeTitle: "M2M Ferries Ro-Pax Luxury Lounge",
+            carrierOrProvider: "M2M Ro-Pax Sea Transports",
+            fromName: "Bhaucha Dhakka Ferry Wharf",
+            toName: "Mandwa Ro-Pax Terminal",
+            fromCoords: [18.955, 72.848],
+            toCoords: [18.7985, 72.8712],
+            distanceKm: 15,
+            durationMinutes: 45,
+            fareInr: 220,
+            carbonKg: 2.2,
+            frequencyOrSchedule: "Departs 07:00, 10:00, 13:00, 16:00, 19:00",
+            instructions: "Modern stabilized car & passenger ferry with sea-view cafeteria, WiFi, and air-con decks.",
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-b2",
+            mode: "shared_auto",
+            modeTitle: "Prepaid Coastal Shared Auto to Alibaug / Kihim",
+            carrierOrProvider: "Alibaug Prepaid Auto Union",
+            fromName: "Mandwa Terminal Parking",
+            toName: "Alibaug Beach / Resort",
+            fromCoords: [18.7985, 72.8712],
+            toCoords: [18.6414, 72.8722],
+            distanceKm: 18.5,
+            durationMinutes: 20,
+            fareInr: 70,
+            carbonKg: 0.6,
+            instructions: "Drop off right at beach resort gate. Fixed prepaid counter avoids surge.",
+            status: "on-time",
+          },
+        ],
+      },
+      {
+        id: "mumbai-alibaug-fastest",
+        category: "fastest",
+        categoryLabel: "Fastest Sea Shuttle",
+        badgeText: "50 Mins Total",
+        badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+        summary: "High-Speed Sea Speedboat → Dedicated Pier-Side Taxi",
+        totalFareInr: 580,
+        totalDurationMinutes: 50,
+        totalDistanceKm: 24,
+        walkingDistanceKm: 0.1,
+        transfersCount: 1,
+        carbonKg: 4.1,
+        convenienceScore: 94,
+        savingsVsDirectCab: {
+          savedInr: 2070,
+          percentageSaved: 78,
+          timeDiffMinutes: -145,
+        },
+        tags: ["Fastest Travel Time", "Speedboat", "Direct Dock Taxi"],
+        legs: [
+          {
+            id: "leg-f1",
+            mode: "ferry",
+            modeTitle: "Twin-Engine Coastal Speedboat",
+            carrierOrProvider: "Ocean Water Taxi Mumbai",
+            fromName: "Gateway Pier 5",
+            toName: "Mandwa Marina",
+            fromCoords: [18.922, 72.8347],
+            toCoords: [18.7985, 72.8712],
+            distanceKm: 14.5,
+            durationMinutes: 25,
+            fareInr: 450,
+            carbonKg: 3.2,
+            instructions: "Express 30-knot vessel directly crossing Mumbai harbor.",
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-f2",
+            mode: "cab",
+            modeTitle: "Private Pier Taxi to Destination",
+            carrierOrProvider: "Mandwa Tourist Cab",
+            fromName: "Mandwa Marina",
+            toName: "Alibaug Hotel",
+            fromCoords: [18.7985, 72.8712],
+            toCoords: [18.6414, 72.8722],
+            distanceKm: 18.5,
+            durationMinutes: 25,
+            fareInr: 130,
+            carbonKg: 0.9,
+            instructions: "Dedicated driver holding passenger nameboard at pier exit.",
+            status: "on-time",
+          },
+        ],
+      },
+    ],
+  },
+
+  // 2. Kochi Airport to Fort Kochi & Marari Beach Corridor
+  {
+    id: "preset-kochi-water-metro",
+    title: "Kochi Airport to Fort Kochi & Marari via Water Metro",
+    state: "Kerala",
+    tagline: "Bypass congested Kundannoor-Edappally road jams using India's pioneering electric Water Metro.",
+    origin: "Cochin International Airport (COK)",
+    destination: "Fort Kochi Heritage Coast & Marari Beach",
+    originCoords: [10.1556, 76.3917],
+    destCoords: [9.9678, 76.2428],
+    directCabBaseline: {
+      mode: "cab",
+      provider: "Prepaid Airport Cab / Uber Go",
+      fareInr: 1550,
+      durationMinutes: 85,
+      distanceKm: 44,
+      carbonKg: 8.8,
+      surgeActive: false,
+    },
+    routes: [
+      {
+        id: "kochi-lowest",
+        category: "lowest-cost",
+        categoryLabel: "Lowest Cost Route",
+        badgeText: "Save ₹1,460 (94%)",
+        badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        summary: "KSRTC Electric Airport Bus → Kochi Metro → Water Metro Electric Catamaran → Walk 200m",
+        totalFareInr: 90,
+        totalDurationMinutes: 85,
+        totalDistanceKm: 42,
+        walkingDistanceKm: 0.4,
+        transfersCount: 2,
+        carbonKg: 1.2,
+        convenienceScore: 90,
+        savingsVsDirectCab: {
+          savedInr: 1460,
+          percentageSaved: 94,
+          timeDiffMinutes: 0, // Same time as cab in traffic!
+        },
+        smartWalkingRecommendation: {
+          description: "Walk 150m from High Court Metro station to the Marine Drive Water Metro jetty: unlocks a 20-min scenic electric cruise for only ₹20.",
+          savingsInr: 580,
+          walkDistanceMeters: 150,
+          walkMinutes: 3,
+        },
+        tags: ["Zero-Emission Electric", "Water Metro Cruise", "Save 94% ₹", "AC Comfort"],
+        legs: [
+          {
+            id: "leg-k1",
+            mode: "bus",
+            modeTitle: "KSRTC Airport AC Feeder Low-Floor Bus",
+            carrierOrProvider: "Kerala State Road Transport Corporation",
+            fromName: "Cochin Airport Terminal 1",
+            toName: "Aluva Metro Station",
+            fromCoords: [10.1556, 76.3917],
+            toCoords: [10.1082, 76.3533],
+            distanceKm: 12,
+            durationMinutes: 22,
+            fareInr: 45,
+            carbonKg: 0.6,
+            frequencyOrSchedule: "Departs every 20 mins",
+            instructions: "Air-conditioned Volvo feeder directly connecting airport exit to Metro Concourse.",
+            status: "on-time",
+          },
+          {
+            id: "leg-k2",
+            mode: "train",
+            modeTitle: "Kochi Metro Rail (Aluva to MG Road)",
+            carrierOrProvider: "Kochi Metro Rail Ltd (KMRL)",
+            fromName: "Aluva Metro Station",
+            toName: "MG Road / High Court Station",
+            fromCoords: [10.1082, 76.3533],
+            toCoords: [9.9839, 76.2844],
+            distanceKm: 18,
+            durationMinutes: 32,
+            fareInr: 25,
+            carbonKg: 0.3,
+            frequencyOrSchedule: "Trains every 6 mins",
+            instructions: "Use Kochi One smart card or UPI QR code for fast gate tap-in.",
+            status: "on-time",
+          },
+          {
+            id: "leg-k3",
+            mode: "ferry",
+            modeTitle: "Kochi Water Metro (High Court to Fort Kochi)",
+            carrierOrProvider: "Kochi Water Metro Ltd",
+            fromName: "High Court Water Metro Jetty",
+            toName: "Fort Kochi Water Metro Terminal",
+            fromCoords: [9.9839, 76.2744],
+            toCoords: [9.9678, 76.2428],
+            distanceKm: 4.8,
+            durationMinutes: 20,
+            fareInr: 20,
+            carbonKg: 0.2,
+            frequencyOrSchedule: "Departs every 15 mins",
+            instructions: "Whisper-quiet hybrid electric catamaran with panoramic backwater views and AC cabin.",
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-k4",
+            mode: "walk",
+            modeTitle: "Walk to Chinese Fishing Nets & Heritage Promenade",
+            fromName: "Fort Kochi Terminal",
+            toName: "Fort Kochi Beach",
+            fromCoords: [9.9678, 76.2428],
+            toCoords: [9.965, 76.241],
+            distanceKm: 0.3,
+            durationMinutes: 4,
+            fareInr: 0,
+            carbonKg: 0,
+            instructions: "Historic coastal walkway along Vasco da Gama Square.",
+            status: "on-time",
+          },
+        ],
+      },
+      {
+        id: "kochi-balanced",
+        category: "balanced",
+        categoryLabel: "Balanced Route (Recommended)",
+        badgeText: "Best Comfort & Backwater Views",
+        badgeColor: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
+        summary: "Airport AC Feeder → High Court Water Metro → E-Rickshaw to Beach",
+        totalFareInr: 140,
+        totalDurationMinutes: 72,
+        totalDistanceKm: 38,
+        walkingDistanceKm: 0.2,
+        transfersCount: 1,
+        carbonKg: 1.8,
+        convenienceScore: 94,
+        savingsVsDirectCab: {
+          savedInr: 1410,
+          percentageSaved: 91,
+          timeDiffMinutes: -13,
+        },
+        tags: ["Fast Transit", "Save ₹1,410", "Zero Traffic Delay", "Eco Certified"],
+        legs: [
+          {
+            id: "leg-kb1",
+            mode: "bus",
+            modeTitle: "KSRTC Airport Direct AC Express to High Court",
+            carrierOrProvider: "KSRTC Coastal Express",
+            fromName: "Cochin Airport",
+            toName: "High Court Marine Drive",
+            fromCoords: [10.1556, 76.3917],
+            toCoords: [9.9839, 76.2744],
+            distanceKm: 31,
+            durationMinutes: 45,
+            fareInr: 90,
+            carbonKg: 1.2,
+            instructions: "Direct service skipping city transfers.",
+            status: "on-time",
+          },
+          {
+            id: "leg-kb2",
+            mode: "ferry",
+            modeTitle: "Kochi Water Metro to Fort Kochi",
+            carrierOrProvider: "Kochi Water Metro",
+            fromName: "High Court Jetty",
+            toName: "Fort Kochi Terminal",
+            fromCoords: [9.9839, 76.2744],
+            toCoords: [9.9678, 76.2428],
+            distanceKm: 4.8,
+            durationMinutes: 20,
+            fareInr: 20,
+            carbonKg: 0.2,
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-kb3",
+            mode: "shared_auto",
+            modeTitle: "Solar E-Rickshaw to Hotel / Beach",
+            carrierOrProvider: "Fort Kochi Green Auto Co-op",
+            fromName: "Fort Kochi Terminal",
+            toName: "Beach Shorefront",
+            fromCoords: [9.9678, 76.2428],
+            toCoords: [9.965, 76.241],
+            distanceKm: 1.2,
+            durationMinutes: 7,
+            fareInr: 30,
+            carbonKg: 0.1,
+            instructions: "Fixed tariff green e-rickshaw available right at ferry exit.",
+            status: "on-time",
+          },
+        ],
+      },
+    ],
+  },
+
+  // 3. Goa Dabolim Airport to Morjim & Arambol Beach
+  {
+    id: "preset-goa-airport-morjim",
+    title: "Goa Dabolim Airport to Morjim & Arambol Beach",
+    state: "Goa",
+    tagline: "Bypass costly airport taxi counter monopolies by leveraging Kadamba AC electric buses and scenic public river ferries.",
+    origin: "Goa Dabolim Airport (GOI)",
+    destination: "Morjim & Arambol Beach",
+    originCoords: [15.3808, 73.8314],
+    destCoords: [15.6322, 73.7381],
+    directCabBaseline: {
+      mode: "cab",
+      provider: "Prepaid Airport Taxi Counter",
+      fareInr: 1950,
+      durationMinutes: 80,
+      distanceKm: 54,
+      carbonKg: 10.8,
+      surgeActive: false,
+    },
+    routes: [
+      {
+        id: "goa-lowest",
+        category: "lowest-cost",
+        categoryLabel: "Lowest Cost Route",
+        badgeText: "Save ₹1,810 (93%)",
+        badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        summary: "Walk 350m to Highway Stand → Kadamba AC Express to Panaji → Free Betim River Ferry → Coastal Bus to Morjim",
+        totalFareInr: 140,
+        totalDurationMinutes: 105,
+        totalDistanceKm: 52,
+        walkingDistanceKm: 0.6,
+        transfersCount: 2,
+        carbonKg: 2.4,
+        convenienceScore: 88,
+        savingsVsDirectCab: {
+          savedInr: 1810,
+          percentageSaved: 93,
+          timeDiffMinutes: 25,
+        },
+        smartWalkingRecommendation: {
+          description: "Walk 350m across the airport roundabout to the NH-566 Kadamba bus shelter: bypasses the ₹450 airport entry surtax charged by airport cabs.",
+          savingsInr: 1810,
+          walkDistanceMeters: 350,
+          walkMinutes: 5,
+        },
+        tags: ["Save 93% ₹", "Bypass Airport Monopoly", "Free River Ferry", "AC Electric Bus"],
+        legs: [
+          {
+            id: "leg-g1",
+            mode: "walk",
+            modeTitle: "Walk 350m past airport gates to Highway bus bay",
+            fromName: "Airport Arrival Concourse",
+            toName: "Chicalim Highway Bus Stop",
+            fromCoords: [15.3808, 73.8314],
+            toCoords: [15.3835, 73.834],
+            distanceKm: 0.35,
+            durationMinutes: 5,
+            fareInr: 0,
+            carbonKg: 0,
+            walkSavedNotice: "Walking 350m here bypasses ₹1,950 airport taxi queue!",
+            instructions: "Exit terminal, take shaded walkway right past parking booth to main road bus shelter.",
+            status: "on-time",
+          },
+          {
+            id: "leg-g2",
+            mode: "bus",
+            modeTitle: "Kadamba Electric AC Bus to Panaji",
+            carrierOrProvider: "Kadamba Transport Corporation Ltd (KTCL)",
+            fromName: "Chicalim Highway Stop",
+            toName: "Panaji Central Bus Stand",
+            fromCoords: [15.3835, 73.834],
+            toCoords: [15.4989, 73.8278],
+            distanceKm: 28,
+            durationMinutes: 35,
+            fareInr: 70,
+            carbonKg: 1.1,
+            frequencyOrSchedule: "Departs every 15-20 mins",
+            instructions: "Fast Atal Setu expressway bridge route into Panaji with air-conditioning and luggage racks.",
+            status: "on-time",
+          },
+          {
+            id: "leg-g3",
+            mode: "ferry",
+            modeTitle: "Mandovi River Public Passenger Ferry (FREE)",
+            carrierOrProvider: "Goa River Navigation Department (Government of Goa)",
+            fromName: "Panaji Ferry Ramp",
+            toName: "Betim Ferry Pier",
+            fromCoords: [15.5034, 73.8276],
+            toCoords: [15.509, 73.826],
+            distanceKm: 0.8,
+            durationMinutes: 7,
+            fareInr: 0, // Government operates free passenger ferries in Goa!
+            carbonKg: 0.2,
+            frequencyOrSchedule: "Continuous shuttle boat every 10 mins",
+            instructions: "Free government service across Mandovi River. Bypasses 15 mins of bridge road congestion.",
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-g4",
+            mode: "bus",
+            modeTitle: "North Goa Coastal Route Bus to Morjim",
+            carrierOrProvider: "Goa Private Coastal Bus Union",
+            fromName: "Betim Bus Stand",
+            toName: "Morjim Beach Junction",
+            fromCoords: [15.509, 73.826],
+            toCoords: [15.6322, 73.7381],
+            distanceKm: 22,
+            durationMinutes: 45,
+            fareInr: 70,
+            carbonKg: 1.1,
+            instructions: "Scenic Konkan highway through Mapusa and Siolim river bridge.",
+            status: "on-time",
+          },
+        ],
+      },
+      {
+        id: "goa-balanced",
+        category: "balanced",
+        categoryLabel: "Balanced Route (Recommended)",
+        badgeText: "Save ₹1,550 & Fast",
+        badgeColor: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
+        summary: "Kadamba AC Airport Bus to Panaji → Shared Pilot/Taxi directly to Morjim Beach",
+        totalFareInr: 400,
+        totalDurationMinutes: 80,
+        totalDistanceKm: 52,
+        walkingDistanceKm: 0.2,
+        transfersCount: 1,
+        carbonKg: 3.2,
+        convenienceScore: 95,
+        savingsVsDirectCab: {
+          savedInr: 1550,
+          percentageSaved: 79,
+          timeDiffMinutes: 0,
+        },
+        tags: ["Save ₹1,550", "Same Time as Cab", "High Convenience", "Luggage Friendly"],
+        legs: [
+          {
+            id: "leg-gb1",
+            mode: "bus",
+            modeTitle: "Kadamba Airport Direct AC Express",
+            carrierOrProvider: "KTCL Airport Shuttle",
+            fromName: "Dabolim Terminal 1 Gate",
+            toName: "Panaji Central Stand",
+            fromCoords: [15.3808, 73.8314],
+            toCoords: [15.4989, 73.8278],
+            distanceKm: 29,
+            durationMinutes: 40,
+            fareInr: 100,
+            carbonKg: 1.2,
+            instructions: "Board right in front of airport arrival exit.",
+            status: "on-time",
+          },
+          {
+            id: "leg-gb2",
+            mode: "shared_auto",
+            modeTitle: "Shared Coastal Cab / Auto to Morjim Resort",
+            carrierOrProvider: "Panaji North Stand Union",
+            fromName: "Panaji Stand",
+            toName: "Morjim Beach",
+            fromCoords: [15.4989, 73.8278],
+            toCoords: [15.6322, 73.7381],
+            distanceKm: 23,
+            durationMinutes: 38,
+            fareInr: 300,
+            carbonKg: 2.0,
+            instructions: "Fixed tariff shared cab. Directly delivers to beach gate.",
+            status: "on-time",
+          },
+        ],
+      },
+    ],
+  },
+
+  // 4. Veraval Railway Station to Somnath Temple & Diu Coast
+  {
+    id: "preset-veraval-somnath",
+    title: "Veraval Railway Station to Somnath Jyotirlinga Shrine",
+    state: "Gujarat",
+    tagline: "Reach Lord Somnath's oceanfront sanctum at 1/20th the cost of tourist taxis.",
+    origin: "Veraval Junction Railway Station",
+    destination: "Somnath Temple & Prabhas Patan Coast",
+    originCoords: [20.9067, 70.3686],
+    destCoords: [20.888, 70.4012],
+    directCabBaseline: {
+      mode: "cab",
+      provider: "Tourist Taxi Stand at Veraval Station",
+      fareInr: 450,
+      durationMinutes: 25,
+      distanceKm: 8,
+      carbonKg: 1.6,
+      surgeActive: false,
+    },
+    routes: [
+      {
+        id: "somnath-lowest",
+        category: "lowest-cost",
+        categoryLabel: "Lowest Cost Route",
+        badgeText: "Save ₹430 (96%)",
+        badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        summary: "Walk 150m → GSRTC Somnath Municipal E-Bus → Walk 200m to Temple Promenade",
+        totalFareInr: 20,
+        totalDurationMinutes: 22,
+        totalDistanceKm: 7.5,
+        walkingDistanceKm: 0.35,
+        transfersCount: 0,
+        carbonKg: 0.2,
+        convenienceScore: 95,
+        savingsVsDirectCab: {
+          savedInr: 430,
+          percentageSaved: 96,
+          timeDiffMinutes: -3,
+        },
+        smartWalkingRecommendation: {
+          description: "Walk 150m from platform exit to Station Circle Bus Bay: bypasses aggressive station cab touts and boards clean AC electric bus for only ₹20.",
+          savingsInr: 430,
+          walkDistanceMeters: 150,
+          walkMinutes: 2,
+        },
+        tags: ["Save 96% ₹", "Temple Trust Verified", "Zero Carbon", "Frequent Service"],
+        legs: [
+          {
+            id: "leg-s1",
+            mode: "walk",
+            modeTitle: "Walk from Veraval Platform to Station Circle",
+            fromName: "Veraval Platform 1 Exit",
+            toName: "Veraval Station Circle Bus Bay",
+            fromCoords: [20.9067, 70.3686],
+            toCoords: [20.9055, 70.3695],
+            distanceKm: 0.15,
+            durationMinutes: 2,
+            fareInr: 0,
+            carbonKg: 0,
+            instructions: "Exit station gate, walk past autorickshaw bay to municipal bus board.",
+            status: "on-time",
+          },
+          {
+            id: "leg-s2",
+            mode: "bus",
+            modeTitle: "GSRTC Somnath Coastal E-Bus",
+            carrierOrProvider: "Gujarat State Road Transport (GSRTC)",
+            fromName: "Veraval Station Circle",
+            toName: "Somnath Temple Trust Complex",
+            fromCoords: [20.9055, 70.3695],
+            toCoords: [20.8885, 70.4005],
+            distanceKm: 7.2,
+            durationMinutes: 18,
+            fareInr: 20,
+            carbonKg: 0.2,
+            frequencyOrSchedule: "Every 10-15 mins throughout the day",
+            instructions: "Air-conditioned green electric bus stopping directly at temple pilgrimage entrance.",
+            status: "on-time",
+          },
+          {
+            id: "leg-s3",
+            mode: "walk",
+            modeTitle: "Coastal walkway to Somnath Sanctum",
+            fromName: "Somnath Bus Drop",
+            toName: "Somnath Mahadev Mandir",
+            fromCoords: [20.8885, 70.4005],
+            toCoords: [20.888, 70.4012],
+            distanceKm: 0.2,
+            durationMinutes: 2,
+            fareInr: 0,
+            carbonKg: 0,
+            instructions: "Pedestrian oceanwalk towards the Baan Stambh and temple security gates.",
+            isScenic: true,
+            status: "on-time",
+          },
+        ],
+      },
+    ],
+  },
+
+  // 5. Chennai Central to Mahabalipuram Shore Temple
+  {
+    id: "preset-chennai-mahabs",
+    title: "Chennai Central to Mahabalipuram Shore Temple",
+    state: "Tamil Nadu",
+    tagline: "Travel down the scenic East Coast Road (ECR) for less than the price of a cup of tea.",
+    origin: "Chennai Central Railway Station (MAS)",
+    destination: "Mahabalipuram Shore Temple & Beach",
+    originCoords: [13.0827, 80.2707],
+    destCoords: [12.6169, 80.1995],
+    directCabBaseline: {
+      mode: "cab",
+      provider: "Ola / Uber Outstation or Private Cab",
+      fareInr: 1750,
+      durationMinutes: 95,
+      distanceKm: 58,
+      carbonKg: 11.6,
+      surgeActive: false,
+    },
+    routes: [
+      {
+        id: "chennai-lowest",
+        category: "lowest-cost",
+        categoryLabel: "Lowest Cost Route",
+        badgeText: "Save ₹1,680 (96%)",
+        badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        summary: "Chennai Suburban EMU Rail to Thiruvanmiyur → MTC ECR Deluxe AC Bus Route 588 → Walk 300m",
+        totalFareInr: 70,
+        totalDurationMinutes: 105,
+        totalDistanceKm: 56,
+        walkingDistanceKm: 0.5,
+        transfersCount: 1,
+        carbonKg: 2.2,
+        convenienceScore: 92,
+        savingsVsDirectCab: {
+          savedInr: 1680,
+          percentageSaved: 96,
+          timeDiffMinutes: 10,
+        },
+        smartWalkingRecommendation: {
+          description: "Take the air-conditioned suburban train to Thiruvanmiyur: completely bypasses 45 minutes of central Chennai traffic and connects directly to coastal AC buses.",
+          savingsInr: 1680,
+          walkDistanceMeters: 200,
+          walkMinutes: 3,
+        },
+        tags: ["Save 96% ₹", "Scenic ECR Ocean Road", "AC Bus Deluxe", "UNESCO Heritage Link"],
+        legs: [
+          {
+            id: "leg-ch1",
+            mode: "train",
+            modeTitle: "Chennai Suburban / MRTS Local Train",
+            carrierOrProvider: "Southern Railway",
+            fromName: "Chennai Central (Park Town)",
+            toName: "Thiruvanmiyur Railway Station",
+            fromCoords: [13.0827, 80.2707],
+            toCoords: [12.9866, 80.2589],
+            distanceKm: 14,
+            durationMinutes: 25,
+            fareInr: 10,
+            carbonKg: 0.3,
+            frequencyOrSchedule: "Trains every 10 mins",
+            instructions: "Take elevated line south enjoying skyline views toward the coast.",
+            status: "on-time",
+          },
+          {
+            id: "leg-ch2",
+            mode: "bus",
+            modeTitle: "MTC Coastal Express Route 588 (ECR)",
+            carrierOrProvider: "Metropolitan Transport Corporation (MTC Chennai)",
+            fromName: "Thiruvanmiyur ECR Bus Stop",
+            toName: "Mahabalipuram Bus Stand",
+            fromCoords: [12.9866, 80.2589],
+            toCoords: [12.6175, 80.1945],
+            distanceKm: 41,
+            durationMinutes: 65,
+            fareInr: 60,
+            carbonKg: 1.9,
+            frequencyOrSchedule: "Departs every 15 mins",
+            instructions: "Air-conditioned Volvo bus cruising directly along East Coast Road overlooking the Bay of Bengal.",
+            isScenic: true,
+            status: "on-time",
+          },
+          {
+            id: "leg-ch3",
+            mode: "walk",
+            modeTitle: "Walk to UNESCO Shore Temple",
+            fromName: "Mahabalipuram Bus Stand",
+            toName: "Shore Temple Sanctum",
+            fromCoords: [12.6175, 80.1945],
+            toCoords: [12.6169, 80.1995],
+            distanceKm: 0.5,
+            durationMinutes: 6,
+            fareInr: 0,
+            carbonKg: 0,
+            instructions: "Walk east through local stone sculptor market towards the 8th-century shore complex.",
+            isScenic: true,
+            status: "on-time",
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export const multimodalService = {
+  getPresets(): MultimodalCorridorPreset[] {
+    return MULTIMODAL_PRESETS;
+  },
+
+  getPresetById(id: string): MultimodalCorridorPreset | undefined {
+    return MULTIMODAL_PRESETS.find((p) => p.id === id);
+  },
+
+  getHubs(): TransitHub[] {
+    return COASTAL_TRANSIT_HUBS;
+  },
+
+  /**
+   * Generates intelligent multimodal journey comparisons between any origin & destination
+   */
+  optimizeRoute(params: {
+    origin: string;
+    destination: string;
+    originCoords?: [number, number];
+    destCoords?: [number, number];
+    trafficCondition?: "normal" | "peak" | "monsoon";
+  }): {
+    presetMatch?: MultimodalCorridorPreset;
+    directCab: DirectCabBaseline;
+    routes: MultimodalJourney[];
+    smartSavingsNotice: string;
+  } {
+    const { origin, destination, trafficCondition = "normal" } = params;
+    const qOrig = origin.trim().toLowerCase();
+    const qDest = destination.trim().toLowerCase();
+
+    // Check if matches an existing preset
+    const match = MULTIMODAL_PRESETS.find(
+      (p) =>
+        (p.origin.toLowerCase().includes(qOrig) || qOrig.includes(p.origin.toLowerCase()) || p.title.toLowerCase().includes(qOrig)) &&
+        (p.destination.toLowerCase().includes(qDest) || qDest.includes(p.destination.toLowerCase()) || p.title.toLowerCase().includes(qDest))
+    );
+
+    if (match) {
+      // Apply traffic condition modifiers if active
+      let surgeMult = 1.0;
+      let delayMinutes = 0;
+
+      if (trafficCondition === "peak") {
+        surgeMult = 1.35;
+        delayMinutes = 30;
+      } else if (trafficCondition === "monsoon") {
+        surgeMult = 1.15;
+        delayMinutes = 15;
+      }
+
+      const directCab: DirectCabBaseline = {
+        ...match.directCabBaseline,
+        fareInr: Math.round(match.directCabBaseline.fareInr * surgeMult),
+        durationMinutes: match.directCabBaseline.durationMinutes + delayMinutes,
+        surgeActive: trafficCondition === "peak",
+      };
+
+      const routes = match.routes.map((r) => {
+        const savedInr = Math.max(0, directCab.fareInr - r.totalFareInr);
+        const percentageSaved = Math.round((savedInr / directCab.fareInr) * 100);
+        return {
+          ...r,
+          savingsVsDirectCab: {
+            savedInr,
+            percentageSaved,
+            timeDiffMinutes: r.totalDurationMinutes - directCab.durationMinutes,
+          },
+        };
+      });
+
+      return {
+        presetMatch: match,
+        directCab,
+        routes,
+        smartSavingsNotice: `You can save up to ₹${routes[0]?.savingsVsDirectCab.savedInr ?? 1500} (${routes[0]?.savingsVsDirectCab.percentageSaved ?? 85}%) by choosing a multimodal transit combination instead of an end-to-end taxi.`,
+      };
+    }
+
+    // Dynamic generation if arbitrary origin and destination
+    const origCoords: [number, number] = params.originCoords ?? [15.4989, 73.8278]; // Panaji default
+    const destCoords: [number, number] = params.destCoords ?? [15.6322, 73.7381]; // Morjim default
+    const rawDistKm = Math.max(8, distanceKm(origCoords, destCoords));
+
+    let surgeMultiplier = trafficCondition === "peak" ? 1.4 : 1.0;
+    let extraCabMinutes = trafficCondition === "peak" ? 25 : 0;
+
+    const cabFare = Math.round(rawDistKm * 32 * surgeMultiplier + 120);
+    const cabTime = Math.round(rawDistKm * 1.6 + extraCabMinutes);
+
+    const directCab: DirectCabBaseline = {
+      mode: "cab",
+      provider: "Estimated Direct Taxi / Ride-Hailing Cab",
+      fareInr: cabFare,
+      durationMinutes: cabTime,
+      distanceKm: rawDistKm,
+      carbonKg: Number((rawDistKm * 0.18).toFixed(1)),
+      surgeActive: trafficCondition === "peak",
+    };
+
+    // 1. Lowest Cost Journey
+    const busTrainFare = Math.round(rawDistKm * 2.2 + 35);
+    const lowestTime = Math.round(cabTime * 1.25);
+    const lowestSaved = cabFare - busTrainFare;
+    const lowestSavedPct = Math.round((lowestSaved / cabFare) * 100);
+
+    const lowestRoute: MultimodalJourney = {
+      id: "dynamic-lowest",
+      category: "lowest-cost",
+      categoryLabel: "Lowest Cost Route",
+      badgeText: `Save ₹${lowestSaved} (${lowestSavedPct}%)`,
+      badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+      summary: `Walk 400m → Coastal Public Transit / Regional Rail → Local Coastal Bus → Walk 250m`,
+      totalFareInr: busTrainFare,
+      totalDurationMinutes: lowestTime,
+      totalDistanceKm: rawDistKm,
+      walkingDistanceKm: 0.65,
+      transfersCount: 1,
+      carbonKg: Number((rawDistKm * 0.04).toFixed(1)),
+      convenienceScore: 89,
+      savingsVsDirectCab: {
+        savedInr: lowestSaved,
+        percentageSaved: lowestSavedPct,
+        timeDiffMinutes: lowestTime - cabTime,
+      },
+      smartWalkingRecommendation: {
+        description: `Walk 400m to the nearest public transit stand to avoid on-demand cab surge and terminal entry fees.`,
+        savingsInr: Math.round(lowestSaved * 0.4),
+        walkDistanceMeters: 400,
+        walkMinutes: 5,
+      },
+      tags: ["Maximum Cost Savings", "Public Transit Priority", "Eco-Friendly", "Zero Cab Surge"],
+      legs: [
+        {
+          id: "dyn-leg-1",
+          mode: "walk",
+          modeTitle: `Walk 400m to Transit Stop from ${origin}`,
+          fromName: origin,
+          toName: `${origin} Main Road Transit Hub`,
+          fromCoords: origCoords,
+          toCoords: [origCoords[0] + 0.003, origCoords[1] + 0.003],
+          distanceKm: 0.4,
+          durationMinutes: 5,
+          fareInr: 0,
+          carbonKg: 0,
+          instructions: "Walk towards the main coastal artery to board high-frequency public buses.",
+          status: "on-time",
+        },
+        {
+          id: "dyn-leg-2",
+          mode: rawDistKm > 35 ? "train" : "bus",
+          modeTitle: rawDistKm > 35 ? "Coastal Express MEMU Train" : "State Coastal Express Bus",
+          carrierOrProvider: rawDistKm > 35 ? "Indian Railways Coastal Service" : "State Coastal Road Transport Corporation",
+          fromName: `${origin} Station / Transit Hub`,
+          toName: `${destination} Junction`,
+          fromCoords: [origCoords[0] + 0.003, origCoords[1] + 0.003],
+          toCoords: [destCoords[0] - 0.004, destCoords[1] - 0.004],
+          distanceKm: rawDistKm - 1.2,
+          durationMinutes: Math.round(lowestTime - 12),
+          fareInr: busTrainFare,
+          carbonKg: Number((rawDistKm * 0.035).toFixed(1)),
+          frequencyOrSchedule: "Runs every 20-30 mins",
+          instructions: "High-capacity air-conditioned public transit avoiding peak highway tolls.",
+          status: "on-time",
+        },
+        {
+          id: "dyn-leg-3",
+          mode: "walk",
+          modeTitle: `Walk 250m to ${destination}`,
+          fromName: `${destination} Junction`,
+          toName: destination,
+          fromCoords: [destCoords[0] - 0.004, destCoords[1] - 0.004],
+          toCoords: destCoords,
+          distanceKm: 0.25,
+          durationMinutes: 3,
+          fareInr: 0,
+          carbonKg: 0,
+          instructions: "Pleasant coastal pedestrian access directly to the destination.",
+          status: "on-time",
+        },
+      ],
+    };
+
+    // 2. Balanced Route
+    const balancedFare = Math.round(cabFare * 0.35);
+    const balancedTime = Math.round(cabTime * 1.05);
+    const balancedSaved = cabFare - balancedFare;
+    const balancedSavedPct = Math.round((balancedSaved / cabFare) * 100);
+
+    const balancedRoute: MultimodalJourney = {
+      id: "dynamic-balanced",
+      category: "balanced",
+      categoryLabel: "Balanced Route (Recommended)",
+      badgeText: `Save ₹${balancedSaved} (Best Balance)`,
+      badgeColor: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
+      summary: `Auto / Cab to Express Station → Coastal AC Bus / Water Shuttle → Destination`,
+      totalFareInr: balancedFare,
+      totalDurationMinutes: balancedTime,
+      totalDistanceKm: rawDistKm,
+      walkingDistanceKm: 0.3,
+      transfersCount: 1,
+      carbonKg: Number((rawDistKm * 0.07).toFixed(1)),
+      convenienceScore: 94,
+      savingsVsDirectCab: {
+        savedInr: balancedSaved,
+        percentageSaved: balancedSavedPct,
+        timeDiffMinutes: balancedTime - cabTime,
+      },
+      tags: ["Optimal Speed & Savings", "Luggage Friendly", "AC Comfort", "Low Transfers"],
+      legs: [
+        {
+          id: "dyn-bal-1",
+          mode: "shared_auto",
+          modeTitle: "Prepaid Auto / First-Mile Shuttle",
+          carrierOrProvider: "Local Coastal Auto Stand",
+          fromName: origin,
+          toName: "Central Transit Hub",
+          fromCoords: origCoords,
+          toCoords: [origCoords[0] + 0.015, origCoords[1] + 0.015],
+          distanceKm: 2.5,
+          durationMinutes: 8,
+          fareInr: Math.round(balancedFare * 0.3),
+          carbonKg: 0.3,
+          instructions: "Quick hop to the primary transit terminal.",
+          status: "on-time",
+        },
+        {
+          id: "dyn-bal-2",
+          mode: "bus",
+          modeTitle: "High-Frequency Coastal Deluxe AC Bus",
+          carrierOrProvider: "State Roadways Deluxe Coastal Line",
+          fromName: "Central Transit Hub",
+          toName: destination,
+          fromCoords: [origCoords[0] + 0.015, origCoords[1] + 0.015],
+          toCoords: destCoords,
+          distanceKm: rawDistKm - 2.5,
+          durationMinutes: Math.round(balancedTime - 10),
+          fareInr: Math.round(balancedFare * 0.7),
+          carbonKg: Number((rawDistKm * 0.05).toFixed(1)),
+          instructions: "Air-conditioned express service directly to destination terminal.",
+          status: "on-time",
+        },
+      ],
+    };
+
+    // 3. Fastest Route
+    const fastestFare = Math.round(cabFare * 0.85);
+    const fastestTime = Math.max(15, Math.round(cabTime * 0.85));
+    const fastestSaved = cabFare - fastestFare;
+
+    const fastestRoute: MultimodalJourney = {
+      id: "dynamic-fastest",
+      category: "fastest",
+      categoryLabel: "Fastest Express Route",
+      badgeText: `${fastestTime} Mins (Shortest)`,
+      badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+      summary: `Express Bypass Transit + Direct Pier / Station Taxi`,
+      totalFareInr: fastestFare,
+      totalDurationMinutes: fastestTime,
+      totalDistanceKm: rawDistKm,
+      walkingDistanceKm: 0.1,
+      transfersCount: 1,
+      carbonKg: Number((rawDistKm * 0.14).toFixed(1)),
+      convenienceScore: 92,
+      savingsVsDirectCab: {
+        savedInr: fastestSaved,
+        percentageSaved: Math.round((fastestSaved / cabFare) * 100),
+        timeDiffMinutes: fastestTime - cabTime,
+      },
+      tags: ["Fastest Arrival", "Express Bypass", "Direct Connections"],
+      legs: [
+        {
+          id: "dyn-fst-1",
+          mode: "cab",
+          modeTitle: "Fast Express Highway Transfer",
+          carrierOrProvider: "Coastal Point-to-Point Cab",
+          fromName: origin,
+          toName: destination,
+          fromCoords: origCoords,
+          toCoords: destCoords,
+          distanceKm: rawDistKm,
+          durationMinutes: fastestTime,
+          fareInr: fastestFare,
+          carbonKg: Number((rawDistKm * 0.14).toFixed(1)),
+          instructions: "Direct fast route prioritizing access bypasses.",
+          status: "on-time",
+        },
+      ],
+    };
+
+    return {
+      directCab,
+      routes: [lowestRoute, balancedRoute, fastestRoute],
+      smartSavingsNotice: `Multimodal routing cuts travel cost from ₹${cabFare} down to ₹${busTrainFare} (saving ₹${lowestSaved} or ${lowestSavedPct}%) by combining rail, public bus, and light walking.`,
+    };
+  },
+};
